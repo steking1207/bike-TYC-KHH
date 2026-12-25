@@ -68,7 +68,8 @@
       "id": "wanggong",
       "name": "彰化王功",
       "lat": 23.9643,
-      "lon": 120.3396
+      "lon": 120.3396,
+      "map": "https://maps.app.goo.gl/28sxcF2kogFeGs9f7"
     },
     {
       "id": "fangyuan",
@@ -693,10 +694,9 @@
       "date": "2026-12-25",
       "riders": [
         "SK2",
-        "秀彥",
-        "Terry"
+        "秀彥"
       ],
-      "weather": "",
+      "weather": "前半段陰小雨，苗栗過後陰天，台中過後晴天",
       "temp": 20.5,
       "links": {},
       "stops": [
