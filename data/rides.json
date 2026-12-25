@@ -100,7 +100,15 @@
       "id": "beigang",
       "name": "雲林北港",
       "lat": 23.5696,
-      "lon": 120.3042
+      "lon": 120.3042,
+      "sub": "李記鴨肉羹"
+    },
+    {
+      "id": "taibao",
+      "name": "嘉義太保",
+      "sub": "7-11祥和門市",
+      "lat": 23.4571,
+      "lon": 120.3321
     },
     {
       "id": "chiayi-hsr",
@@ -752,6 +760,12 @@
           "arrive": "15:48",
           "depart": "16:10",
           "km": 221.7
+        },
+        {
+          "place": "taibao",
+          "arrive": "16:56",
+          "depart": "17:09",
+          "km": 237.4
         },
         {
           "place": "chiayi-hsr",
