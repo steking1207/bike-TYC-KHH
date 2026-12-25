@@ -66,10 +66,11 @@
     },
     {
       "id": "wanggong",
-      "name": "彰化王功",
+      "name": "彰化芳苑博愛",
       "lat": 23.9643,
       "lon": 120.3396,
-      "map": "https://maps.app.goo.gl/28sxcF2kogFeGs9f7"
+      "map": "https://maps.app.goo.gl/28sxcF2kogFeGs9f7",
+      "sub": "巷仔內蚵仔炸"
     },
     {
       "id": "fangyuan",
@@ -698,7 +699,10 @@
       ],
       "weather": "前半段陰小雨，苗栗過後陰天，台中過後晴天",
       "temp": 20.5,
-      "links": {},
+      "links": {
+        "strava": "https://www.strava.com/activities/21463644140"
+      },
+      "train": "18:08",
       "stops": [
         {
           "place": "home",
