@@ -67,7 +67,10 @@ export function splitByPeriod(sun, t0, t1) {
 const W = 1200; const R = 150; const ROW = 46; const TOP = 34; const BH = 12;
 
 function buildSvg(items, mode, picked) {
-  const multi = items.length > 1; const L = multi ? 150 : 104; // 多趟時每列前面多一個勾選框
+  const tags = Object.fromEntries(items.map((it) => [it.ride.no, it.tag || ordinal(it.ride.no)]));
+  const tagOf = (no) => tags[no] || ordinal(no);
+  const longest = Math.max(...items.map((it) => (it.tag || '').length));
+  const multi = items.length > 1; const L = (multi ? 150 : 104) + (longest > 5 ? 40 : 0); // 多趟時每列前面多一個勾選框
   const starts = items.map(({ a }) => a.start).filter((v) => v != null);
   const ends = items.map(({ a }) => a.end).filter((v) => v != null);
   const maxKm = Math.max(...items.map(({ a }) => a.km || 0));
@@ -133,9 +136,9 @@ function buildSvg(items, mode, picked) {
     return `<g class="row" data-row="${ride.no}">
       <rect class="row__hit" x="0" y="${y - 15}" width="${W}" height="${ROW - 2}" rx="10"/>
       ${bg}
-      ${multi ? `<g class="pick1${picked.has(ride.no) ? ' is-on' : ''}" data-pick="${ride.no}" role="checkbox" tabindex="0" aria-checked="${picked.has(ride.no)}" aria-label="勾選 ${ordinal(ride.no)} 一起播放"><title>勾選後按上方「播放」一起比較</title><rect x="0" y="${y - 5}" width="22" height="22" rx="6"/><path d="M5.5 ${y + 6} l4 4 l7 -8" /></g>` : ''}
-      <a href="#/ride/${ride.no}"><text class="lbl" x="${multi ? 66 : 28}" y="${y + 11}">${ordinal(ride.no)} <tspan class="tot" dx="2">${ride.date.slice(0, 4)}</tspan></text></a>
-      <g class="play1" data-play="${ride.no}" role="button" tabindex="0" aria-label="播放 ${ordinal(ride.no)}"><title>只播放 ${ordinal(ride.no)}／暫停</title><g transform="translate(${multi ? 32 : 0},0)"><circle cx="11" cy="${y + 6}" r="11"/><path class="ic-play" d="M8 ${y + 1} L15.5 ${y + 6} L8 ${y + 11}Z"/><path class="ic-pause" d="M6.5 ${y + 1.5}h3v9h-3zM12.5 ${y + 1.5}h3v9h-3z"/></g></g>
+      ${multi ? `<g class="pick1${picked.has(ride.no) ? ' is-on' : ''}" data-pick="${ride.no}" role="checkbox" tabindex="0" aria-checked="${picked.has(ride.no)}" aria-label="勾選 ${tagOf(ride.no)} 一起播放"><title>勾選後按上方「播放」一起比較</title><rect x="0" y="${y - 5}" width="22" height="22" rx="6"/><path d="M5.5 ${y + 6} l4 4 l7 -8" /></g>` : ''}
+      <a href="#/ride/${ride.no}"><text class="lbl" x="${multi ? 66 : 28}" y="${y + 11}">${tagOf(ride.no)} <tspan class="tot" dx="2">${ride.date.slice(0, 4)}</tspan></text></a>
+      <g class="play1" data-play="${ride.no}" role="button" tabindex="0" aria-label="播放 ${tagOf(ride.no)}"><title>只播放 ${tagOf(ride.no)}／暫停</title><g transform="translate(${multi ? 32 : 0},0)"><circle cx="11" cy="${y + 6}" r="11"/><path class="ic-play" d="M8 ${y + 1} L15.5 ${y + 6} L8 ${y + 11}Z"/><path class="ic-pause" d="M6.5 ${y + 1.5}h3v9h-3zM12.5 ${y + 1.5}h3v9h-3z"/></g></g>
       ${bars}
       <text class="tot" data-readout="${ride.no}" x="${endX + 10}" y="${y + 11}">${mode === 'time' ? fmtDur(a.total) : `${fmtKm(a.km)} km`}</text>
       <g class="rider" data-rider="${ride.no}" style="display:none"><text class="rider__icon" transform="scale(-1,1)" x="0" y="0" text-anchor="middle">🚴</text></g>
@@ -146,6 +149,7 @@ function buildSvg(items, mode, picked) {
 
 /* 掛到容器上。items: [{ride,a}]；onTick(positions) 讓地圖跟著動 */
 export function mountRhythm(el, items, { onTick, onState } = {}) {
+  const tagOf = (no) => { const it = items.find((x) => x.ride.no === no); return (it && it.tag) || ordinal(no); };
   if (!items.some(({ a }) => a.start != null)) { el.innerHTML = ''; return; }
   let mode = 'km'; const picked = new Set(items.map(({ ride }) => ride.no)); let geo; let playing = null; let raf = 0; let elapsed = 0; let speed = 1; let last = 0;
   const maxTotal = Math.max(...items.map(({ a }) => a.total || 0));
@@ -194,7 +198,7 @@ export function mountRhythm(el, items, { onTick, onState } = {}) {
     svgBox.querySelectorAll('[data-play]').forEach((b) => {
       const on = !!playing && playing.includes(Number(b.dataset.play)) && !paused && !finished;
       b.classList.toggle('is-playing', on);
-      b.setAttribute('aria-label', `${on ? '暫停' : '播放'} ${ordinal(Number(b.dataset.play))}`);
+      b.setAttribute('aria-label', `${on ? '暫停' : '播放'} ${tagOf(Number(b.dataset.play))}`);
     });
     items.forEach(({ ride, a }) => {
       const g = svgBox.querySelector(`[data-rider="${ride.no}"]`); const out = svgBox.querySelector(`[data-readout="${ride.no}"]`);

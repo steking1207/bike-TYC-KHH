@@ -24,14 +24,15 @@ const ll = (p) => (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? [p.la
 /* items: [{ride,a}]，placesById；回傳 { update(positions|null) } */
 export function mountMap(el, items, placesById, { player } = {}) {
   const api = { update() {} };
+  const tagOf = (no) => { const it = items.find((x) => x.ride.no === no); return (it && it.tag) || ordinal(no); };
   el.innerHTML = `<div class="map">${player ? `<div class="map__play">
-      ${items.length > 1 ? `<div class="map__ones" role="group" aria-label="單獨播放某一趟">${items.map(({ ride }) => `<button type="button" class="one" data-mp-one="${ride.no}" style="--c:${rideColor(ride.no)}" title="只播放 ${ordinal(ride.no)}（${ride.date}）"><span class="one__ic" aria-hidden="true">▶</span>${ordinal(ride.no)}</button>`).join('')}</div>` : ''}
+      ${items.length > 1 ? `<div class="map__ones" role="group" aria-label="單獨播放某一趟">${items.map(({ ride }) => `<button type="button" class="one" data-mp-one="${ride.no}" style="--c:${rideColor(ride.no)}" title="只播放 ${tagOf(ride.no)}（${ride.date}）"><span class="one__ic" aria-hidden="true">▶</span>${tagOf(ride.no)}</button>`).join('')}</div>` : ''}
       <button type="button" class="btn btn--sm btn--go" data-mp-play>▶ 播放</button>
       <button type="button" class="btn btn--sm" data-mp-stop hidden>■ 停止</button>
       <span class="clock num" data-mp-clock></span>
       <span class="map__play-note" data-mp-note hidden>多趟一起播放時不顯示天氣</span>
     </div>` : ''}<div class="map__canvas" data-map role="region" aria-label="路線地圖"><p class="muted map__msg">地圖載入中…</p></div>
-    ${items.length > 1 ? `<div class="map__keys">${items.map(({ ride }) => `<button type="button" class="key" data-key="${ride.no}" aria-pressed="true"><i style="background:${rideColor(ride.no)}"></i>${ordinal(ride.no)} ${ride.date.slice(0, 4)}</button>`).join('')}</div>` : ''}
+    ${items.length > 1 ? `<div class="map__keys">${items.map(({ ride }) => `<button type="button" class="key" data-key="${ride.no}" aria-pressed="true"><i style="background:${rideColor(ride.no)}"></i>${tagOf(ride.no)} ${ride.date.slice(0, 4)}</button>`).join('')}</div>` : ''}
     <p class="muted map__note" data-map-note hidden>沒有 GPS 軌跡的場次，以休息站之間的直線表示。</p></div>`;
   const box = el.querySelector('[data-map]');
 
@@ -51,7 +52,7 @@ export function mountMap(el, items, placesById, { player } = {}) {
       const solo = st.nos && st.nos.length === 1 && st.nos[0] === Number(b.dataset.mpOne) && (st.playing || st.finished);
       const run = solo && st.playing && !st.paused;
       b.setAttribute('aria-pressed', String(solo)); b.querySelector('.one__ic').textContent = run ? '❚❚' : '▶';
-      b.title = `${run ? '暫停' : '只播放'} ${ordinal(Number(b.dataset.mpOne))}`;
+      b.title = `${run ? '暫停' : '只播放'} ${tagOf(Number(b.dataset.mpOne))}`;
     });
     el.querySelector('[data-mp-clock]').textContent = st.playing || st.finished ? st.clock : '';
   }
@@ -74,7 +75,7 @@ export function mountMap(el, items, placesById, { player } = {}) {
       if (pts.length < 2) return;
       bounds.push(...pts);
       lines[ride.no] = L.polyline(pts, { color: rideColor(ride.no), weight: 4, opacity: items.length > 1 ? 0.55 : 0.85 })
-        .bindTooltip(`${ordinal(ride.no)} ${ride.date}`, { sticky: true }).addTo(map);
+        .bindTooltip(`${tagOf(ride.no)} ${ride.date}`, { sticky: true }).addTo(map);
     });
 
     // 地點：這幾次用過的地點，標上停過幾次
@@ -114,7 +115,7 @@ export function mountMap(el, items, placesById, { player } = {}) {
         if (!riders[ride.no]) {
           riders[ride.no] = L.marker(at, {
             interactive: false, zIndexOffset: 1000,
-            icon: L.divIcon({ className: 'map-rider', html: `<span style="border-color:${rideColor(ride.no)}"><b>🚴</b></span><em style="background:${rideColor(ride.no)}">${ordinal(ride.no)}</em>`, iconSize: [34, 34], iconAnchor: [17, 17] }),
+            icon: L.divIcon({ className: 'map-rider', html: `<span style="border-color:${rideColor(ride.no)}"><b>🚴</b></span><em style="background:${rideColor(ride.no)}">${tagOf(ride.no)}</em>`, iconSize: [34, 34], iconAnchor: [17, 17] }),
           }).addTo(map);
         } else riders[ride.no].setLatLng(at);
       });

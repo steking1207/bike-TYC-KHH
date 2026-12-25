@@ -260,7 +260,7 @@ code { font-family: var(--mono); font-size: max(13px, .9em); background: var(--p
 .ride-row__when b { display: block; font: 700 18px/1.3 var(--sans); letter-spacing: -.01em; }
 .ride-row__when b .chip { display: inline-flex; margin: 0 0 0 10px; vertical-align: 3px; color: var(--on-ink); font-size: 13px; }
 .ride-row__when > span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
-.ride-row__when .wx { color: var(--ink-2); }
+.ride-row__when .ride-row__wx { color: var(--ink-2); }
 .ride-row__day { display: block; }
 .mini { display: block; position: relative; }
 .mini__sky { display: block; position: relative; height: 14px; border-radius: 7px; overflow: hidden;
@@ -595,3 +595,19 @@ html[data-sky="night"] .map__canvas { --ink: #0B0F1A; --ink-2: #2E3445; --muted:
 .aero-panel__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .aero-panel__reset { border: 1px solid var(--line-strong); background: none; color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 500 13px/1.2 var(--sans); cursor: pointer; }
 .aero-panel__reset:hover { border-color: var(--ink); color: var(--ink); }
+
+/* ---------- 路線：一日桃＿（終點字輪流切換）、路線分頁、路線標籤 ---------- */
+.dest { font: inherit; display: inline-block; }
+.hero__title .dest { display: inline-block; color: var(--accent); }
+.brand__name .dest { color: var(--accent); }
+.dest.is-swap { animation: dest-swap .55s var(--ease) both; }
+@keyframes dest-swap { 0% { transform: translateY(.45em); opacity: 0; filter: blur(2px); } 100% { transform: none; opacity: 1; filter: none; } }
+.rtabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: color-mix(in srgb, var(--paper) 80%, transparent); }
+.rtabs a { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 16px; border-radius: 999px; font: 700 15px/1.2 var(--sans); color: var(--ink); text-decoration: none; }
+.rtabs a span { font: 600 13px/1 var(--mono); color: var(--muted); }
+.rtabs a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rtabs a[aria-current] { background: var(--ink); color: var(--on-ink); }
+.rtabs a[aria-current] span { color: inherit; opacity: .75; }
+.ride-row__when b .chip--route, .chip--route { background: var(--paper-2); color: var(--ink); font-weight: 700; }
+.ride-row__when b .chip--route[data-route-id="cyi"], .chip--route[data-route-id="cyi"] { background: var(--km-day); color: #0B0F1A; }
+.ride-hero__route { display: block; font: 900 clamp(22px, 2.6vw, 34px)/1.2 var(--sans); letter-spacing: 0; color: var(--c, var(--accent)); margin-bottom: 4px; }

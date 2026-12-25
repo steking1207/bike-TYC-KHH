@@ -1,6 +1,24 @@
 {
-  "title": "一日桃高",
-  "subtitle": "桃園 → 高雄，一天騎完",
+  "title": "一日桃",
+  "subtitle": "從桃園出發，一天騎到終點",
+  "routes": [
+    {
+      "id": "khh",
+      "name": "桃高",
+      "dest": "高雄",
+      "code": "KHH",
+      "en": "Kaohsiung",
+      "end": "zuoying"
+    },
+    {
+      "id": "cyi",
+      "name": "桃嘉",
+      "dest": "嘉義",
+      "code": "CYI",
+      "en": "Chiayi",
+      "end": "chiayi-hsr"
+    }
+  ],
   "places": [
     {
       "id": "home",
@@ -47,6 +65,14 @@
       "lon": 120.43212
     },
     {
+      "id": "wanggong",
+      "name": "彰化芳苑博愛",
+      "lat": 23.9643,
+      "lon": 120.3396,
+      "map": "https://maps.app.goo.gl/28sxcF2kogFeGs9f7",
+      "sub": "巷仔內蚵仔炸"
+    },
+    {
       "id": "fangyuan",
       "name": "彰化芳苑",
       "sub": "7-11芳林門市(改新芳林)",
@@ -69,6 +95,26 @@
       "map": "https://maps.app.goo.gl/G4oPC8sUmBaHfsVL8",
       "lat": 23.61957,
       "lon": 120.16544
+    },
+    {
+      "id": "beigang",
+      "name": "雲林北港",
+      "lat": 23.5696,
+      "lon": 120.3042,
+      "sub": "李記鴨肉羹"
+    },
+    {
+      "id": "taibao",
+      "name": "嘉義太保",
+      "sub": "7-11祥和門市",
+      "lat": 23.4571,
+      "lon": 120.3321
+    },
+    {
+      "id": "chiayi-hsr",
+      "name": "高鐵嘉義站",
+      "lat": 23.4597,
+      "lon": 120.3234
     },
     {
       "id": "budai",
@@ -192,7 +238,8 @@
           "km": 333.6
         }
       ],
-      "incidents": []
+      "incidents": [],
+      "route": "khh"
     },
     {
       "no": 2,
@@ -273,7 +320,8 @@
           "km": 216.1,
           "who": "效哲"
         }
-      ]
+      ],
+      "route": "khh"
     },
     {
       "no": 3,
@@ -366,7 +414,8 @@
           "who": "Terry",
           "note": "台南會合"
         }
-      ]
+      ],
+      "route": "khh"
     },
     {
       "no": 4,
@@ -453,7 +502,8 @@
           "km": 212.3,
           "who": "效哲"
         }
-      ]
+      ],
+      "route": "khh"
     },
     {
       "no": 5,
@@ -539,7 +589,8 @@
           "km": 332.4
         }
       ],
-      "incidents": []
+      "incidents": [],
+      "route": "khh"
     },
     {
       "no": 6,
@@ -643,7 +694,86 @@
           "minutes": 72,
           "who": "SK2"
         }
-      ]
+      ],
+      "route": "khh"
+    },
+    {
+      "no": 7,
+      "route": "cyi",
+      "date": "2026-12-25",
+      "riders": [
+        "SK2",
+        "秀彥"
+      ],
+      "weather": "前半段陰小雨，苗栗過後陰天，台中過後晴天",
+      "temp": 20.5,
+      "links": {
+        "strava": "https://www.strava.com/activities/21463644140"
+      },
+      "train": "18:08",
+      "stops": [
+        {
+          "place": "home",
+          "depart": "04:44",
+          "km": 0
+        },
+        {
+          "place": "yamei",
+          "arrive": "04:59",
+          "depart": "05:17",
+          "km": 4.7,
+          "tag": "早餐"
+        },
+        {
+          "place": "nanliao",
+          "arrive": "06:41",
+          "depart": "07:01",
+          "km": 43.6
+        },
+        {
+          "place": "tongxiao",
+          "arrive": "08:42",
+          "depart": "09:17",
+          "km": 93.8
+        },
+        {
+          "place": "wuqi",
+          "arrive": "10:32",
+          "depart": "10:53",
+          "km": 127.6
+        },
+        {
+          "place": "wanggong",
+          "arrive": "12:33",
+          "depart": "13:29",
+          "km": 170.4,
+          "tag": "中餐"
+        },
+        {
+          "place": "mailiao",
+          "arrive": "14:15",
+          "depart": "14:33",
+          "km": 192.2
+        },
+        {
+          "place": "beigang",
+          "arrive": "15:48",
+          "depart": "16:10",
+          "km": 221.7
+        },
+        {
+          "place": "taibao",
+          "arrive": "16:56",
+          "depart": "17:09",
+          "km": 237.4
+        },
+        {
+          "place": "chiayi-hsr",
+          "arrive": "17:16",
+          "km": 239.3
+        }
+      ],
+      "incidents": []
     }
   ],
   "aero": {
