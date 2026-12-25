@@ -92,3 +92,22 @@ export function validateRide(ride, placesById) {
   });
   return out;
 }
+
+/* 路線：每趟都從桃園出發，終點不同（桃高、桃嘉…）。rides.json 的 routes 定義路線，ride.route 指向其中一條；
+   沒填 route 的舊紀錄視為第一條路線。次數按路線各自從 1 算（依日期），ride.no 仍是全站唯一的編號（網址用）。 */
+export const DEFAULT_ROUTES = [{ id: 'khh', name: '桃高', dest: '高雄', code: 'KHH', en: 'Kaohsiung' }];
+export function routeTools(data) {
+  const routes = (data.routes && data.routes.length ? data.routes : DEFAULT_ROUTES);
+  const byId = Object.fromEntries(routes.map((r) => [r.id, r]));
+  const routeOf = (ride) => byId[ride.route] || routes[0];
+  const seq = {};
+  routes.forEach((rt) => (data.rides || []).filter((r) => !r.hidden && routeOf(r) === rt)
+    .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.no - y.no))
+    .forEach((r, i) => { seq[r.no] = i + 1; }));
+  const seqOf = (ride) => seq[ride.no] ?? ride.no;
+  const used = routes.filter((rt) => (data.rides || []).some((r) => !r.hidden && routeOf(r) === rt));
+  const multi = used.length > 1;
+  /* 短標籤：只有一條路線時維持「6th」，多條路線時「桃高 6th」 */
+  const tagOf = (ride) => (multi ? `${routeOf(ride).name} ${ordinal(seqOf(ride))}` : ordinal(seqOf(ride)));
+  return { routes, used, multi, byId, routeOf, seqOf, tagOf };
+}

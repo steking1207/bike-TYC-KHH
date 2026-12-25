@@ -1,12 +1,12 @@
-# 一日桃高
+# 一日桃＿（一日桃高、一日桃嘉…）
 
-桃園騎到高雄、一天完成的每次紀錄。純 HTML／CSS／JavaScript，沒有建置步驟，可直接放 GitHub Pages。
+從桃園出發、一天騎到終點的每次紀錄。終點不只一個：桃高（高雄）、桃嘉（嘉義），之後可以在後台加新路線。純 HTML／CSS／JavaScript，沒有建置步驟，可直接放 GitHub Pages。
 
 所有紀錄都在 `data/rides.json`，網站載入時讀取它，停留時間、區段距離、均速、總時間、休息時間都由程式計算。
 
 ## 頁面
 
-- **總覽** `#/`：統計、各次「一天的節奏」時間軸、每次一張卡片
+- **總覽** `#/`（全部）、`#/r/khh`、`#/r/cyi`（只看某條路線）：統計、各次「一天的節奏」時間軸、每次一張卡片
 - **單次** `#/ride/6`：停靠點時間軸，區段之間標出爆胎、摔車等突發狀況
 - **比較表** `#/compare`：可勾選場次的「地點 × 場次」對照表，可列印
 
@@ -50,14 +50,18 @@
 
 ```jsonc
 {
-  "title": "一日桃高",
-  "subtitle": "桃園 → 高雄，一天騎完",
+  "title": "一日桃",                            // 網站標題，後面會接上路線名稱的最後一個字（高、嘉…）
+  "subtitle": "從桃園出發，一天騎到終點",
+  "routes": [                                   // 路線；第一條是沒填 route 的紀錄的預設值
+    { "id": "khh", "name": "桃高", "dest": "高雄", "code": "KHH", "en": "Kaohsiung", "end": "zuoying" },
+    { "id": "cyi", "name": "桃嘉", "dest": "嘉義", "code": "CYI", "en": "Chiayi", "end": "chiayi-hsr" }
+  ],
   "places": [                                   // 依路線由北到南排列，決定比較表的列順序
     { "id": "nanliao", "name": "新竹南寮", "sub": "7-11聖華門市", "map": "https://maps.app.goo.gl/…", "closed": false,
       "lat": 24.84, "lon": 120.92 }            // 座標由 GPX 匯入時自動記錄，用來比對休息點
   ],
   "rides": [{
-    "no": 6, "date": "2026-01-10",
+    "no": 6, "route": "khh", "date": "2026-01-10", // no 是全站唯一編號（網址用）；網站上的「第幾次」按路線、依日期自動算
     "riders": ["SK2", "秀彥", "Terry"],
     "weather": "整日晴", "temp": 14.4,
     "links": { "strava": "https://www.strava.com/activities/…", "gear": "https://lighterpack.com/r/…" },

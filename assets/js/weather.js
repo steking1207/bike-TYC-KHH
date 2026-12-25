@@ -82,7 +82,7 @@ export function mountWeather(L, map, host, items, trackOf) {
       <div class="wx__layers" role="group" aria-label="天氣圖層">
         <button type="button" data-wx="wind" aria-pressed="true">💨 風</button><button type="button" data-wx="rain" aria-pressed="false">🌧️ 雨</button><button type="button" data-wx="off" aria-pressed="false">關</button>
       </div>
-      ${items.length > 1 ? `<label class="wx__day">哪一天 <select data-wx-day>${items.map(({ ride }) => `<option value="${ride.no}"${ride.no === latest ? ' selected' : ''}>${ordinal(ride.no)} ${ride.date}</option>`).join('')}</select></label>` : ''}
+      ${items.length > 1 ? `<label class="wx__day">哪一天 <select data-wx-day>${items.map(({ ride, tag }) => `<option value="${ride.no}"${ride.no === latest ? ' selected' : ''}>${esc(tag || ordinal(ride.no))} ${ride.date}</option>`).join('')}</select></label>` : ''}
     </div>
     <div class="wx__panel">
       <div class="wx__time">

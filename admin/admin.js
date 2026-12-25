@@ -3,7 +3,7 @@
 import { parseGpx, analyzeTrack, guessPlace, kmHistory, hhmm, ymd, simplifyTrack } from '../assets/js/gpx.js';
 import { fetchWeatherDay } from '../assets/js/wxfetch.js';
 import { AERO_DEFAULTS, AERO_OPTIONS } from '../assets/js/aeroui.js';
-import { INCIDENT_TYPES, MEAL_TAGS, esc, analyze, indexPlaces, validateRide, fmtDur, fmtKm, ordinal, stayOf } from '../assets/js/ride.js';
+import { INCIDENT_TYPES, MEAL_TAGS, DEFAULT_ROUTES, esc, analyze, indexPlaces, routeTools, validateRide, fmtDur, fmtKm, ordinal, stayOf } from '../assets/js/ride.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -104,6 +104,7 @@ function summarize() {
   if (edited.length) parts.push(`修改 ${edited.map(ordinal).join('、')}`);
   if (removed.length) parts.push(`刪除 ${removed.map(ordinal).join('、')}`);
   if (JSON.stringify(state.original.places) !== JSON.stringify(state.data.places)) parts.push('地點');
+  if (JSON.stringify(state.original.routes || []) !== JSON.stringify(state.data.routes || [])) parts.push('路線');
   if (state.original.title !== state.data.title || state.original.subtitle !== state.data.subtitle) parts.push('網站資訊');
   if (JSON.stringify(state.original.aero || {}) !== JSON.stringify(state.data.aero || {})) parts.push('背景動畫預設');
   return parts.join('、') || '資料整理';
@@ -188,15 +189,19 @@ function setDirty(v = true) {
 const ride = () => state.data.rides.find((r) => r.no === state.selected);
 const sortedRides = () => [...state.data.rides].sort((a, b) => b.no - a.no);
 const placeOptions = (cur) => `<option value="">— 選擇地點 —</option>${state.data.places.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.sub ? `（${esc(p.sub)}）` : ''}${p.closed ? ' ✕歇業' : ''}</option>`).join('')}`;
+const routes = () => { if (!state.data.routes || !state.data.routes.length) state.data.routes = JSON.parse(JSON.stringify(DEFAULT_ROUTES)); return state.data.routes; };
+const routeOptions = (cur) => routes().map((rt) => `<option value="${esc(rt.id)}" ${rt.id === cur ? 'selected' : ''}>${esc(rt.name)}（桃園 → ${esc(rt.dest || '')}）</option>`).join('');
+/* 終點地點 → 路線（GPX 匯入時預設） */
+const routeByEnd = (placeId) => (routes().find((rt) => rt.end === placeId) || routes()[0]).id;
 const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
 function clean(o) { Object.keys(o).forEach((k) => { if (o[k] === '' || o[k] == null) delete o[k]; }); return o; }
 
 /* ---------------- ride list ---------------- */
 function renderList() {
-  const P = indexPlaces(state.data);
+  const P = indexPlaces(state.data); const RT = routeTools(state.data);
   $('[data-list]').innerHTML = sortedRides().map((r) => {
     const bad = validateRide(r, P).length;
-    return `<li><button type="button" data-no="${r.no}" aria-current="${r.no === state.selected}"><b>${ordinal(r.no)}${r.hidden ? ' <span class="muted">（隱藏）</span>' : ''}</b><small>${esc(r.date || '')}${bad ? ' <span class="warn">● 待補</span>' : ''}</small></button></li>`;
+    return `<li><button type="button" data-no="${r.no}" aria-current="${r.no === state.selected}"><b>${ordinal(r.no)} <span class="muted">${esc(RT.routeOf(r).name)} 第 ${RT.seqOf(r)} 次</span>${r.hidden ? ' <span class="muted">（隱藏）</span>' : ''}</b><small>${esc(r.date || '')}${bad ? ' <span class="warn">● 待補</span>' : ''}</small></button></li>`;
   }).join('');
 }
 
@@ -232,7 +237,8 @@ function renderEditor() {
   el.innerHTML = `
     <h2>${ordinal(r.no)} 基本資料</h2>
     <div class="box grid">
-      <label class="field"><span>第幾次</span><input class="input" type="number" min="1" data-r="no" value="${r.no}"></label>
+      <label class="field"><span>路線</span><select class="input" data-r="route">${routeOptions(r.route || routes()[0].id)}</select></label>
+      <label class="field"><span>編號（全站唯一，網址用）</span><input class="input" type="number" min="1" data-r="no" value="${r.no}" title="網站上顯示的「第幾次」會按路線、依日期自動算"></label>
       <label class="field"><span>日期</span><input class="input" type="date" data-r="date" value="${esc(r.date || '')}"></label>
       <label class="field wide"><span>參加者（用「、」或逗號分隔）</span><input class="input" data-r="riders" value="${esc((r.riders || []).join('、'))}"></label>
       <label class="field wide"><span>天氣</span><input class="input" data-r="weather" value="${esc(r.weather || '')}" placeholder="例：新竹以北小雨、中部晴"></label>
@@ -311,7 +317,7 @@ function bindEditor() {
       x[k] = k === 'km' || k === 'minutes' ? numOrNull(t.value) : t.value; clean(x);
     }
     setDirty(); updateCalc();
-    if (t.dataset.r === 'no' || t.dataset.r === 'date' || t.dataset.r === 'hidden' || t.dataset.s === 'place' || t.dataset.s === 'km') renderList();
+    if (t.dataset.r === 'no' || t.dataset.r === 'route' || t.dataset.r === 'date' || t.dataset.r === 'hidden' || t.dataset.s === 'place' || t.dataset.s === 'km') renderList();
   });
   el.addEventListener('change', (e) => { if (e.target.matches('select, [type="checkbox"]')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
   el.addEventListener('click', (e) => {
@@ -339,7 +345,7 @@ function newRide() {
   const no = (last ? last.no : 0) + 1;
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const stops = last ? last.stops.map((s, i) => clean({ place: s.place, km: i === 0 ? 0 : null, tag: s.tag })) : [{ place: 'home', km: 0 }, { place: 'zuoying' }];
-  const r = { no, date: today, riders: last ? [...last.riders] : [], weather: '', links: {}, stops, incidents: [] };
+  const r = { no, route: last && last.route ? last.route : routes()[0].id, date: today, riders: last ? [...last.riders] : [], weather: '', links: {}, stops, incidents: [] };
   state.data.rides.push(r); state.selected = no; setDirty(); renderList(); renderEditor();
   toast(`已建立 ${ordinal(no)}，停靠點先帶入上一次的路線，沒停的站按 ✕ 刪除。`);
 }
@@ -363,7 +369,7 @@ async function importGpx(file) {
     const p = guessPlace(s, places, hist, used); if (p) used.add(p.id);
     return { ...s, action: p ? `place:${p.id}` : 'skip' };
   });
-  gpxState = { a, rows, date: ymd(a.start.t), name: track.name, startPlace, endPlace, points: track.points };
+  gpxState = { a, rows, date: ymd(a.start.t), name: track.name, startPlace, endPlace, route: routeByEnd(endPlace), points: track.points };
   renderGpx(); $('[data-gpx-dialog]').showModal();
 }
 function actionOptions(cur) {
@@ -382,6 +388,7 @@ function renderGpx() {
     <div class="grid">
       <label class="field"><span>起點</span>${placeSel('startPlace', g.startPlace)}</label>
       <label class="field"><span>終點</span>${placeSel('endPlace', g.endPlace)}</label>
+      <label class="field"><span>路線</span><select class="input" data-g="route">${routeOptions(g.route)}</select></label>
       <label class="field wide"><span>Strava 連結（選填）</span><input class="input" type="url" data-g="strava" value="${esc(g.strava || '')}" placeholder="https://www.strava.com/activities/…"></label>
     </div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>到達</th><th>出發</th><th>停留</th><th>累計 km</th><th>這是…</th></tr></thead><tbody>
@@ -406,6 +413,7 @@ function bindGpx() {
   $('[data-gpx-form]').addEventListener('change', (e) => {
     const t = e.target;
     if (t.dataset.g) gpxState[t.dataset.g] = t.value;
+    if (t.dataset.g === 'endPlace') { gpxState.route = routeByEnd(t.value); const rs = $('[data-g="route"]'); if (rs) rs.value = gpxState.route; }
     const tr = t.closest('[data-g-row]');
     if (tr) { gpxState.rows[+tr.dataset.gRow].action = t.value; tr.classList.toggle('is-skip', t.value === 'skip'); }
   });
@@ -440,13 +448,13 @@ function applyGpx() {
   setCoord(g.startPlace, a.start); setCoord(g.endPlace, a.end);
   let r = state.data.rides.find((x) => x.date === g.date);
   if (r) {
-    r.stops = stops;
+    r.stops = stops; r.route = g.route;
     // 已經手動記過的同類狀況（里程差 1 公里內）保留原本的，不重複加
     const old = r.incidents || [];
     r.incidents = [...old, ...incidents.filter((y) => !old.some((x) => x.type === y.type && x.km != null && Math.abs(x.km - y.km) <= 1))];
   } else {
     const last = sortedRides()[0];
-    r = { no: (last ? last.no : 0) + 1, date: g.date, riders: last ? [...last.riders] : [], weather: '', links: {}, stops, incidents };
+    r = { no: (last ? last.no : 0) + 1, route: g.route, date: g.date, riders: last ? [...last.riders] : [], weather: '', links: {}, stops, incidents };
     state.data.rides.push(r);
   }
   // 出發點 200 m 內一律不存；終點若是設為「隱私」的地點（例如回到家）也一併隱藏
@@ -478,9 +486,24 @@ function renderPlaces() {
   $('[data-places]').innerHTML = `
     <h2>網站資訊</h2>
     <div class="box grid">
-      <label class="field"><span>網站標題</span><input class="input" data-site="title" value="${esc(state.data.title || '')}"></label>
+      <label class="field"><span>網站標題（終點字會自動接在後面）</span><input class="input" data-site="title" value="${esc(state.data.title || '')}" placeholder="一日桃"></label>
       <label class="field wide"><span>副標</span><input class="input" data-site="subtitle" value="${esc(state.data.subtitle || '')}"></label>
     </div>
+    <h2>路線</h2>
+    <p class="hint">每趟都從桃園出發，終點不同。「名稱」的最後一個字會接在網站標題後面（一日桃<b>高</b>、一日桃<b>嘉</b>），首頁會輪流切換。「終點地點」用來在匯入 GPX 時自動選路線。</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>代號</th><th>名稱</th><th>終點城市</th><th>英文</th><th>代碼</th><th>終點地點</th><th>使用</th><th></th></tr></thead><tbody>${routes().map((rt, i) => {
+    const n = state.data.rides.filter((r) => (r.route || routes()[0].id) === rt.id).length;
+    return `<tr data-route="${i}">
+      <td><input class="input" data-rt="id" value="${esc(rt.id)}" ${n ? 'readonly title="已被活動使用，不能改代號"' : ''} style="width:80px"></td>
+      <td><input class="input" data-rt="name" value="${esc(rt.name || '')}" style="width:80px" placeholder="桃高"></td>
+      <td><input class="input" data-rt="dest" value="${esc(rt.dest || '')}" style="width:80px" placeholder="高雄"></td>
+      <td><input class="input" data-rt="en" value="${esc(rt.en || '')}" style="width:120px" placeholder="Kaohsiung"></td>
+      <td><input class="input" data-rt="code" value="${esc(rt.code || '')}" style="width:70px" placeholder="KHH"></td>
+      <td><select class="input" data-rt="end">${placeOptions(rt.end)}</select></td>
+      <td class="calc">${n} 次</td>
+      <td class="ops"><button type="button" class="icon" data-rop="del" ${n || routes().length < 2 ? 'disabled title="已被活動使用"' : ''}>✕</button></td></tr>`;
+  }).join('')}</tbody></table></div>
+    <div class="add-row"><button type="button" class="btn btn--small" data-add-route>＋ 新增路線</button></div>
     ${aeroBox()}
     <h2>地點（依路線由北到南排列）</h2>
     <p class="hint">這個順序決定比較表的列順序。代號用小寫英文，建立後被活動用到就不能改。</p>
@@ -492,6 +515,11 @@ function bindPlaces() {
   el.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.site) { state.data[t.dataset.site] = t.value; setDirty(); return; }
+    if (t.dataset.rt) {
+      const rt = routes()[+t.closest('[data-route]').dataset.route]; const k = t.dataset.rt;
+      rt[k] = k === 'id' ? t.value.trim().toLowerCase() : k === 'code' ? t.value.trim().toUpperCase() : t.value;
+      clean(rt); setDirty(); return;
+    }
     if (t.dataset.aero) {
       const k = t.dataset.aero; const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? Number(t.value) : t.value;
       const out = el.querySelector(`[data-aero-out="${k}"]`); if (out) out.textContent = k === 'speed' ? `${v} km/h` : `${Math.round(v * 100)}%`;
@@ -507,6 +535,8 @@ function bindPlaces() {
   el.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const L = state.data.places;
+    if (b.dataset.rop === 'del') { routes().splice(+b.closest('[data-route]').dataset.route, 1); setDirty(); renderPlaces(); return; }
+    if (b.matches('[data-add-route]')) { let n = routes().length + 1; while (routes().some((x) => x.id === `route-${n}`)) n += 1; routes().push({ id: `route-${n}`, name: '桃', dest: '' }); setDirty(); renderPlaces(); return; }
     const tr = b.closest('[data-place]'); const i = tr ? +tr.dataset.place : -1;
     const blank = () => { let n = L.length + 1; while (L.some((p) => p.id === `place-${n}`)) n += 1; return { id: `place-${n}`, name: '' }; };
     if (b.dataset.pop === 'up') [L[i - 1], L[i]] = [L[i], L[i - 1]];
